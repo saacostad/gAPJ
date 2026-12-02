@@ -19,14 +19,21 @@ parser.add_argument(
         help="Which interaction point to plot",
         dest="ip",
     )
+parser.add_argument(
+        "-op", "--output_path",
+        help="Path with the main outputs",
+        dest="output_path",
+    )
 parsed_args = parser.parse_args()
 ip = parsed_args.ip
+output_path = parsed_args.output_path if parsed_args.output_path else ""
 
-nominal = "outputs/nominal/nominal_measurements_twiss.parquet"
+
+nominal = f"outputs/{output_path}nominal/nominal_measurements_twiss.parquet"
 apj = "_measurements_twiss.parquet"
 
-before_path = "outputs/errors/E"
-after_path = "outputs/corrections/C"
+before_path = f"outputs/{output_path}errors/E"
+after_path = f"outputs/{output_path}corrections/C"
 
 errors_path_nominal = before_path + nominal
 errors_path_apj = before_path + apj 

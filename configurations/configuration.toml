@@ -5,22 +5,22 @@
 [LatticeFiles]
 
 # Main path where the sequence and beam params are
-main_input_path = "inputs/lattices/tau_old/"
-sequence_path = "fccee_t.seq"          # Name of the file with the seq
+main_input_path = "inputs/lattices/lhc/"
+sequence_path = "lhcCardona.madx"          	# Name of the file with the seq
 
 # Name of the sequence
-sequence_name = false			# Name of the sequence. If set to false, take the first sequence available
+sequence_name = false				# Name of the sequence. If set to false, take the first sequence available
 
-# Measuring elements keywords
-measure_class = ["Quadrupole", "BPM", "ip"]
+# Measuring elements keywords or patterns in names
+measure_class = ["Monitor", "BPM", "ip1"]
 optics_class = ["Quadrupole"]
 
-# What parameters use for the twiss
-measure_parameters = []
-optics_parameters = []
+# What extra parameters to use for the twiss
+measure_parameters = []				# Defaults are "name", "s", "betx", "bety", "mux", "muy"
+optics_parameters = []				# Defaults are "name", "s", "betx", "bety", "mux", "muy", "alfx", "alfy"
 
 # Debug flag 
-debug = true       # If true, MADX will log to console 
+debug = true       				# If true, MADX will log to console. Functionality is broken so far
 
 
 [BeamParameters]
@@ -28,9 +28,9 @@ debug = true       # If true, MADX will log to console
 # Telling the mass, charge and direction of the beam is mandatory, as these parameters don't usually appear on the parameter's table
 # Set false to choose the param on the table
 
-energy = 182.5      		# Energy of the beam [GeV]
+energy = 7000.0      		# Energy of the beam [GeV]
 charge = 1         		# Charge of the particle [in units of e]
-mass = 0.510998950        	# Mass of the particle [MeV/c^2]
+mass = 938.272089        	# Mass of the particle [MeV/c^2]
 direction = 1       		# Direction (1 for left to right, -1 the other way around)
 radiate = false     		# Simulate syncrotron radiation
 
@@ -46,8 +46,8 @@ emittance_y = false     	# [m*rad]
 # Parameters for the tracking simulation, such as injection parameters, number of turns and methods
 
 # Random initial positions (to change the phase)
-random_positions = true
-random_velocities = true
+random_positions = false
+random_velocities = false
 
 # Random sigmas to create the initial injection conditions
 x_sigma = 0.000010
@@ -56,8 +56,8 @@ px_sigma = 0.000010
 py_sigma = 0.000010
 
 # Manual insertions 
-x = 0.00001345 
-y = 0.0000006 
+x = 0.0000001 
+y = 0.0000001 
 px = 0.0
 py = 0.0
 
@@ -105,15 +105,15 @@ optics_path = "E_quads_twiss"
 track_path = "E_track"
 APJ_path = "APJ/"
 
-save_tfs = 0					# Select wether we'll save the .tfs file
+save_tfs = 1					# Select wether we'll save the .tfs file
 
 # Plot options
 plot_APJ = 0
 
 # Reference BPM and arcs for APJ calculation
 ref_bpm = "BPMSW.1L1.B1"
-left_arc = [15000, 20000]
-right_arc = [23500, 30000]
+left_arc = [14000, 16000]
+right_arc = [18000, 20000]
 avermax_algorythm = 2022			# Which algorithm to use for avermax [2017, 2022]
 avermax_TH = 0.2               			# Avermax \Psi treshold (in units of pi)		(used for the 2017 avermax algorithm)
 
@@ -124,8 +124,8 @@ avermax_TH = 0.2               			# Avermax \Psi treshold (in units of pi)		(use
 
 # Which twiss files to create for the nominal lattice
 measure_twiss = 1            # Twiss of the BPMs (or other measuring elements)
-optics_twiss = 1             # Twiss of the optics (quadrupoles)
-TBT_track = true                # Wether or not to track
+optics_twiss = 0             # Twiss of the optics (quadrupoles)
+TBT_track = 0                # Wether or not to track
 
 # Output options
 modifications_path = "inputs/IR_errors+corrections.madx"		# This is the file with errors+corrections
@@ -144,11 +144,11 @@ save_tfs = false					# Select wether we'll save the .tfs file
 plot_APJ = 0
 
 # Reference BPM and arcs for APJ calculation
-ref_bpm = "BPMSW.1L1.B1" 
-ip = "ip.2"
-left_arc = [15000, 20000]
-right_arc = [23500, 30000]
-correction_quadrupoles = ["qc4l.1", "qc3l.1", "qc0l.1", "qc0.2", "qc3.2", "qc4.2"]			# These have to be at least 2
+ref_bpm = "BPMSW.1L1.B1"
+ip = "ip1"
+left_arc = [14000, 16000]
+right_arc = [18000, 20000]
+correction_quadrupoles = ["mqxa.3l1", "mqxb.b2l1", "mqxb.a2r1", "mqxa.3r1"]			# These have to be at least 2
                           
 # APJ specific variables
 avermax_algorythm = 2022			# Which algorithm to use for avermax [2017, 2022]
