@@ -18,12 +18,11 @@ parser.add_argument(
 parsed_args = parser.parse_args()
 accelerator = parsed_args.accelerator if parsed_args.accelerator else ""
 
-
 commands_to_use = "commands_FCC" if accelerator[:-1] == "FCC" else "commands_LHC"
 print("Using commands: ", commands_to_use)
 
 
-N = 750
+N = 500
 error_counter = 0
 outlier_treshold = 0.075
 big_beta_treshold = 0.5
@@ -86,7 +85,6 @@ for i in range(N):
         print(row)
         df.loc[len(df)] = row 
 
-
     except subprocess.CalledProcessError as e:
         print(f"\nPipeline failed on iteration {i + 1}")
         print(f"Return code: {e.returncode}")
@@ -95,13 +93,18 @@ for i in range(N):
 
     else:
         print(f"\nIteration {i + 1} completed successfully!")
-    
+
+
+    if i % 100 == 0:
+        print(f"SAVED DATA ON ITERATION {i}")
+        df.to_csv(f"tests/{accelerator}/data_{i}.csv", index=False)
+
+
 
 print("="*20)
 print("FINISHED HISTOGRAM")
 print("# of simulations: ", N - error_counter)
 
-df.to_csv(f"data_{accelerator[:-1]}.csv", index=False)
-print("SAVED DATA")
-
+print(f"SAVED DATA")
+df.to_csv(f"tests/{accelerator}/data_{N}.csv", index=False)
 
