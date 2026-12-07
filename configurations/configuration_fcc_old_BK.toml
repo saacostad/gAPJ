@@ -5,7 +5,7 @@
 [LatticeFiles]
 
 # Main path where the sequence and beam params are
-main_input_path = "inputs/lattices/old_tau/"
+main_input_path = "inputs/lattices/tau_old/"
 sequence_path = "fccee_t.seq"          # Name of the file with the seq
 
 # Name of the sequence
@@ -64,6 +64,9 @@ py = 0.0
 turns = 500             	# Number of turns  
 context = "CPU"		# Runtime context: CPU [1 thread, usually fastest], CPUN [to use N threads], CUPY, OPENCL
 
+# Add noise to the transverse orbit 
+add_noise = 1
+noise_sigma = 5e-7
 
 #   -----------------------------
 #    SYSTEM'S INPUTS AND OUTPUTS

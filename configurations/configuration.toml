@@ -62,8 +62,14 @@ px = 0.0
 py = 0.0
 
 # Other parameters
-turns = 500             	# Number of turns  
+turns = 6666             	# Number of turns  
 context = "CPU"		# Runtime context: CPU [1 thread, usually fastest], CPUN [to use N threads], CUPY, OPENCL
+
+# Add noise to the transverse orbit 
+add_noise = 1
+noise_sigma = 5e-7
+
+# TODO: maybe a better way to select different noise amplutides (such as arcs-ips) would work well
 
 
 #   -----------------------------
@@ -105,10 +111,10 @@ optics_path = "E_quads_twiss"
 track_path = "E_track"
 APJ_path = "APJ/"
 
-save_tfs = 1					# Select wether we'll save the .tfs file
+save_tfs = 0					# Select wether we'll save the .tfs file
 
 # Plot options
-plot_APJ = 0
+plot_APJ = 1
 
 # Reference BPM and arcs for APJ calculation
 ref_bpm = "BPMSW.1L1.B1"

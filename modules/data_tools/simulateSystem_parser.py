@@ -100,6 +100,24 @@ def create_parser(parser):
         dest = "turns"
     )
 
+    # -- Add noise?
+    parser.add_argument(
+        "-an", "--add_noise",
+        help = "Flag to tell the simulator to add noise to the transverse orbit",
+        dest = "add_noise",
+        action = 'store_true'
+    )
+
+    # -- Sigma of the noise to add 
+    parser.add_argument(
+            "-ns", "--noise_sigma",
+            help = "Sigma (normal distribution) of the noise to add to the transverse orbit",
+            dest = "noise_sigma",
+            )
+
+
+
+
 
     # ---------------------
     # For APJ calculation

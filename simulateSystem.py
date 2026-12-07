@@ -295,17 +295,34 @@ def simulate_system(beam_params ,sequence_path, sequence_name,
         # -- Here we'll save up this data to something we can read later
         print(f"  -> Formatting tracking data for saving")
         mon = line.record_multi_element_last_track          # With this we retreive the monitor's data with shape (turns, particles [1], elements)
+
         X = mon.get("x")
         Y = mon.get("y")
         S = measure_data["S"].to_numpy()
-        NAMES = mon.obs_names                   # TODO: are the names ordered?
-        
+        NAMES = mon.obs_names                   
 
-        # Now we have to convert this into a pandas dataframe
+        # Get the associated shape of the simulation
         turns_range = X.shape[0]
         elements_range = X.shape[2]
         track_data = list()             # With this list we'll create the pandas dataframe
+        
 
+        # -- ADD NOISE
+        if tracking_config["add_noise"]:
+
+            noise_sigma = tracking_config["noise_sigma"]
+            
+            print(f"  \\_ Adding noise to the transverse orbit: 𝜎 = {noise_sigma}")
+            # Generate noise matrices
+            noise_X = np.random.normal(0.0, noise_sigma, size=(turns_range, 1, elements_range))
+            noise_Y = np.random.normal(0.0, noise_sigma, size=(turns_range, 1, elements_range))
+
+            # Add noise
+            X += noise_X
+            Y += noise_Y 
+        
+
+        # Format everything and convert it to a dataframe
         for element in range(elements_range):
             # Create the first dicts
             rowx = {}                   # Reinitialize them just in case
@@ -325,6 +342,7 @@ def simulate_system(beam_params ,sequence_path, sequence_name,
             
             track_data.append(rowx)
             track_data.append(rowy)
+
 
         # Now we convert it to a dataframe
         trackone = pd.DataFrame(track_data)
@@ -448,6 +466,8 @@ if not arg.use_config:
     beam_parameters["dir"] = float(arg.dir) if arg.dir else beam_parameters["dir"]
 
     tracking_config["turns"] = arg.turns if arg.turns else tracking_config["turns"]
+    tracking_config["add_noise"] = arg.add_noise if arg.add_noise else tracking_config["add_noise"]
+    tracking_config["noise_sigma"] = arg.noise_sigma if arg.noise_sigma else tracking_config["noise_sigma"]
 
 
 
