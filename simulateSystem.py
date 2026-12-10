@@ -312,14 +312,17 @@ def simulate_system(beam_params ,sequence_path, sequence_name,
 
             noise_sigma = tracking_config["noise_sigma"]
             
-            print(f"  \\_ Adding noise to the transverse orbit: 𝜎 = {noise_sigma}")
+            print(f"  \\_ Adding noise to the transverse orbit: 𝜎 = {noise_sigma * 100}%")
             # Generate noise matrices
-            noise_X = np.random.normal(0.0, noise_sigma, size=(turns_range, 1, elements_range))
-            noise_Y = np.random.normal(0.0, noise_sigma, size=(turns_range, 1, elements_range))
+            noise_X = np.random.normal(1.0, noise_sigma, size=(turns_range, 1, elements_range))
+            noise_Y = np.random.normal(1.0, noise_sigma, size=(turns_range, 1, elements_range))
+
 
             # Add noise
-            X += noise_X
-            Y += noise_Y 
+            # WARN: by some strange reason, if I add the abs value of the noise, it doesn't work
+            # as well as I would expect it to work
+            X *= noise_X
+            Y *= noise_Y  
         
 
         # Format everything and convert it to a dataframe
