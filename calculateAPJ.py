@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 from modules.APJ.ActionPhaseJump import calculate_APJ   
 from modules.APJ.orbit_tools import avermax_2017, avermax_2022
 from modules.data_tools.simulateSystem_parser import create_parser, parse_system # To parse the code's parameters
-from modules.data_tools.read_exp_tbt import temp as tbt
+from modules.data_tools.read_exp_tbt import read_exp_tbt
 
 # Parceros
 import tomllib                  # This is to parse the config file
@@ -110,7 +110,6 @@ if not arg.use_config:
     print("--> Parsing command line arguments")
     
     reference_bpm = arg.ref_bpm if arg.ref_bpm else reference_bpm
-    trackone_path = arg.trackone_path if arg.trackone_path else trackone_path
     twiss_path = arg.twiss_path if arg.twiss_path else twiss_path
     save_path = arg.main_output_path if arg.main_output_path else save_path
     arc[0] = arg.left_arc_start if arg.left_arc_start else arc[0]
@@ -129,6 +128,19 @@ if not arg.use_config:
     else: 
         print("Invalid mode set", mode, "\n Setting default SIMULATION mode")
         mode = "sim"
+
+
+
+# --------------------------------
+#       LECTURA DEL TWISS
+# --------------------------------
+
+print(f"Reading twiss data from {twiss_path}")
+
+twiss_data = pd.read_parquet(twiss_path)
+
+
+
 
     
 
@@ -158,22 +170,35 @@ Xs = pd.DataFrame(particle.X)
 Ys = pd.DataFrame(particle.Y)
 """
 
-# Read the .parquet data
-data = pd.read_parquet(trackone_path, engine="pyarrow")
 
-# Create 2 different dataframes for each axis
-Xs = data[data["PLANE"] == "x"].drop(columns="PLANE")
-Ys = data[data["PLANE"] == "y"].drop(columns="PLANE")
+if mode == "simulation":
+    # Read the .parquet data
+    data = pd.read_parquet(trackone_path, engine="pyarrow")
 
-# We'll re-index
-Xs = Xs.set_index("NAME")
-Ys = Ys.set_index("NAME")
+    # Create 2 different dataframes for each axis
+    Xs = data[data["PLANE"] == "x"].drop(columns="PLANE")
+    Ys = data[data["PLANE"] == "y"].drop(columns="PLANE")
 
-# TODO: here I would have to add the noise
+    # We'll re-index
+    Xs = Xs.set_index("NAME")
+    Ys = Ys.set_index("NAME")
+else:
+    Xs, Ys = read_exp_tbt(trackone_path)
 
-# -----------------------------------
+
+# Filtro el twiss para que tenga los mismos elementos que el trackone
+twiss_data = (
+    twiss_data
+    .set_index("NAME")
+    .loc[Xs.index.str.lower()]
+)
+
+
+# -------------------------------------------------
 #       HACEMOS LA TRAYECTORIA DIFF 
-# -----------------------------------
+#       we get rid of the closed trajectory, 
+#       specially important for experimental data
+# -------------------------------------------------
 
 print("Fitering betatron motion...")
 
@@ -191,24 +216,9 @@ Ys_new = Ys - Ys_mean[:, np.newaxis]
 Xs = Xs_new
 Ys = Ys_new
 
+
 # Obtenemos los elementos en las optics de momento
 optics_elements_names = Xs.index
-
-# --------------------------------
-#       LECTURA DEL TWISS
-# --------------------------------
-
-print(f"Reading twiss data from {twiss_path}")
-
-twiss_data = pd.read_parquet(twiss_path)
-
-# Filtro el twiss para que tenga los mismos elementos que el trackone
-twiss_data = (
-    twiss_data
-    .set_index("NAME")
-    .loc[Xs.index]
-)
-
 
 # ----------------------------------------------
 #       REGRESIÓN DE LAS ÓRBITAS 
@@ -236,9 +246,8 @@ NAMES = list(twiss_data.index)
 zeros_list = np.zeros_like(S)
 ones_list = np.ones_like(S)
 
+
 Jx, Jy, deltax, deltay  = calculate_APJ(twiss_data, avermax_x, avermax_y, last_APJ = True, arcs=[arc, rightArc])
-
-
 
 
 print(f"-> Saving APJ files in {save_path}...")

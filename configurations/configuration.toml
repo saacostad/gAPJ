@@ -4,8 +4,8 @@
 
 
 # -- IMPORTANT OPTION: wheter to use simulations or experimental data
-mode = "simulation"		# Can be ["simulation" (sim), "experimental" (exp)]
-exp_data_path = ""		# Path to experimental data (if using experimental)
+mode = "exp"		# Can be ["simulation" (sim), "experimental" (exp)]
+exp_data_path = "/Users/santiago/Desktop/CERNdatos/Beam1@BunchTurn@2025_04_19@21_12_10_543.sdds.clean"		# Path to experimental data (if using experimental)
 
 [LatticeFiles]
 

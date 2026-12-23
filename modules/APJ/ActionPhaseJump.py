@@ -78,7 +78,7 @@ def calculate_J_and_P(BETA, PSI, Z):
 
     # Get the beta functions
     beta_1 = np.sqrt(np.roll(BETA, -1))         
-    beta_2 = np.sqrt(np.roll(BETA, 1))           
+    beta_2 = np.sqrt(np.roll(BETA, 1))         
 
     # Get the reduces coordinates
     z_1 = np.roll(Z, -1) / beta_1               # This is the z_red on the original code
@@ -215,7 +215,7 @@ def calculate_APJ(TWISS, X, Y, mean = False, last_APJ = False, arcs = None):
     BETY = np.asarray(TWISS["BETY"].to_numpy())
     MUX = np.asarray(TWISS["MUX"].to_numpy())
     MUY = np.asarray(TWISS["MUY"].to_numpy())
-
+    
     
     # This block is for the 2009 calculation formula
     # Jx = calculate_J(BETX, MUX, np.asarray(X))
