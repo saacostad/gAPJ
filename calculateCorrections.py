@@ -14,7 +14,7 @@ from modules.APJ.matricial_system import CreatePropagationElements as createProp
 # Packages for command input
 import argparse                 # Will be used mainly to select if we're creating nominal, errors or errors+corrections systems
 import tomllib                  # This is to parse the config file
-from modules.data_tools.simulateSystem_parser import create_parser, parse_system, parse_commands  # To parse the code's parameters
+from modules.data_tools.simulateSystem_parser import create_parser, parse_system  # To parse the code's parameters
 
 print("""
       \t\tC O R R E C T I O N S   C A L C U L A T I O N
