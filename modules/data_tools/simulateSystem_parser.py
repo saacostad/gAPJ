@@ -48,6 +48,11 @@ def create_parser(parser):
         dest = "mode"
     )
 
+    parser.add_argument(
+        "-edp", "--exp_data_path",
+        help = """Path to the experimental data file (formatted as a .sdds.clean)""",
+        dest = "exp_data_path"
+    )
 
     # --------------------------------
     #  Specific command line parsing

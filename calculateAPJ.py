@@ -13,7 +13,8 @@ import matplotlib.pyplot as plt
 # self-made modules
 from modules.APJ.ActionPhaseJump import calculate_APJ   
 from modules.APJ.orbit_tools import avermax_2017, avermax_2022
-from modules.data_tools.simulateSystem_parser import create_parser, parse_system, parse_commands  # To parse the code's parameters
+from modules.data_tools.simulateSystem_parser import create_parser, parse_system # To parse the code's parameters
+from modules.data_tools.read_exp_tbt import temp as tbt
 
 # Parceros
 import tomllib                  # This is to parse the config file
@@ -69,16 +70,21 @@ with open(parsed_args.config_file, "rb") as f:
 
     # We only need the nominal and system's data
     general_config = tomllib.load(f)
-    
+
+    # The mode to be using: simulation or experimental data
+    mode = general_config["mode"]
+    exp_data_path = general_config["exp_data_path"]
+        
     nominal_config = general_config["NominalSystem"]
     system_config = general_config[f"{dic_key}System"]
+
 
 print(f"Read from NominalSystem and {dic_key}System entry")
 
 reference_bpm = system_config["ref_bpm"]      # The s_e from where we'll select the avermax orbits
 
 # Paths
-trackone_path = system_config["main_output_path"]+ "/" + system_config["track_path"] + ".parquet"     # The original trackone path
+
 twiss_path = nominal_config["main_output_path"] + "/" +  nominal_config["measure_path"] + ".parquet"  # The twiss files to use    
 save_path = system_config["main_output_path"] + "/" + system_config["APJ_path"]                       # Where to save the APJ files
 
@@ -111,13 +117,32 @@ if not arg.use_config:
     arc[1] = arg.left_arc_end if arg.left_arc_end else arc[1]
     rightArc[0] = arg.right_arc_start if arg.right_arc_start else rightArc[0]
     rightArc[1] = arg.right_arc_end if arg.right_arc_end else rightArc[1]
+    mode = arg.mode if arg.mode else mode
+    exp_data_path = arg.exp_data_path if arg.exp_data_path else exp_data_path
 
+    # Sanity check for mode
+    if mode.lower() in ["simulation", "sim", "experimental", "exp"]:
+        mode = mode.lower()
+
+        if mode == "sim": mode = "simulation"
+        if mode == "exp": mode = "experimental"
+    else: 
+        print("Invalid mode set", mode, "\n Setting default SIMULATION mode")
+        mode = "sim"
 
     
 
 # --------------------------------
 #       LECTURA DEL TRACKONE
 # --------------------------------
+
+# Here we read the trackone file. If the system is simulated, we have a default .parquet
+if mode == "simulation":
+    trackone_path = system_config["main_output_path"]+ "/" + system_config["track_path"] + ".parquet"     # The original trackone path
+else:
+    # But if the data is simulated, then we have a user-defined path
+    trackone_path = exp_data_path
+
 
 # Messages to check the state of the script
 print(f"Reading turn-by-turn data from {trackone_path}...")
