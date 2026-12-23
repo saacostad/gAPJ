@@ -4,6 +4,8 @@ This module contains all the functions needed to calculate the Action and Phase 
 
 import numpy as np 
 import warnings         # So I get prettier warnings
+import cvxpy as cp      # Convex solver for the TV fit of J and delta
+from scipy import sparse                    # Sparse matrices for the fit
 
 # Custom warning to make everything cleaner
 def custom_warning(message, category, filename, lineno, file=None, line=None):
@@ -112,13 +114,88 @@ def calculate_J_and_P(BETA, PSI, Z):
     return J, P
     
 
+
+# -----     LEAST-SQUARES FIT OF J AND DELTA (TOTAL VARIATION)
+# TODO: check it again, it is not working that well sadly
+def fit_APJ(BETA, PSI, Z, lam = None):
+    """
+    Fit the local action J(s) and phase delta(s) from the orbit Z(s) by
+    minimizing a total-variation regularized least squares cost.
+
+        Z_i = u_i sin(psi_i) - v_i cos(psi_i)
+
+        F(u, v) = || Z - A [u; v] ||^2 + lam ( ||D1 u||_1 + ||D1 v||_1 )
+
+    BETA: the beta function at the BPMs
+    PSI:  the phase (in turns) at the BPMs
+    Z:    the orbit at the BPMs
+    lam:  the total-variation weight (None for the default choice)
+
+    Returns: J and delta 
+    """
+
+    BETA = np.asarray(BETA, dtype = float)
+    PSI = np.asarray(PSI, dtype = float)
+    Z = np.asarray(Z, dtype = float)
+
+    n = Z.shape[0]                     # Number of BPMs
+
+    # Convert phase from turns to radians
+    psi_rad = 2.0 * np.pi * PSI
+
+    # Normalize the orbit to unit RMS 
+    scale = np.sqrt(np.mean(Z**2))
+    Z_fit = Z / scale
+
+    # -- Build the linear data model Z = A [u; v]
+    rows = np.concatenate([np.arange(n), np.arange(n)])
+    cols = np.concatenate([np.arange(n), n + np.arange(n)])
+    vals = np.concatenate([np.sin(psi_rad), -np.cos(psi_rad)])
+    A = sparse.csr_matrix((vals, (rows, cols)), shape = (n, 2 * n))
+
+    # -- Build the first difference matrix D1
+    d_rows = np.concatenate([np.arange(n - 1), np.arange(n - 1)])
+    d_cols = np.concatenate([np.arange(n - 1), np.arange(1, n)])
+    d_vals = np.concatenate([np.ones(n - 1), -np.ones(n - 1)])
+    D1 = sparse.csr_matrix((d_vals, (d_rows, d_cols)), shape = (n - 1, n))
+
+    # -- Set up the convex TV problem and solve it with cvxpy
+    # Default lam ~ 3x a 1% noise level: keeps spurious transitions away
+    # while still catching J jumps of a few percent (see fit_APJ_lambda_scan)
+    lam_eff = 0.03 if lam is None else lam
+    x = cp.Variable(2 * n)
+    u_expr = x[:n]
+    v_expr = x[n:]
+    # pnorm(., 1) is the sum of absolute values, i.e. the total variation
+    cost = (cp.sum_squares(Z_fit - A @ x)
+            + lam_eff * (cp.pnorm(D1 @ u_expr, 1) + cp.pnorm(D1 @ v_expr, 1)))
+    prob = cp.Problem(cp.Minimize(cost))
+    prob.solve(solver = cp.CLARABEL)
+
+    # Check the solver status so a bad solve does not pass silently
+    if prob.status not in ["optimal", "optimal_inaccurate"]:
+        warnings.warn(f"APJ calculation: solver terminated with status '{prob.status}', the result may be unreliable")
+
+    # -- Unpack the quadrature variables and rescale to physical units
+    u = np.asarray(x[:n].value) * scale
+    v = np.asarray(x[n:].value) * scale
+
+    # -- Recover the physical APJ variables
+    # J = (u^2 + v^2) / (2 beta) is >= 0 by construction, no constraint needed
+    J = (np.power(u, 2) + np.power(v, 2)) / (2.0 * BETA)
+    delta = np.arctan2(v, u)
+
+    return J, delta
+
+
+
+
 # TODO: this function could give an stimation of the jumps
 def calculate_jump(s, apj_var, arc_left, arc_right):
     """ This function takes the left and right side arcs, one of the APJ variables
     and the S position of the measurements and calculates the jump """
 
     return 
-
 
 
 
@@ -150,6 +227,12 @@ def calculate_APJ(TWISS, X, Y, mean = False, last_APJ = False, arcs = None):
     # This block is for the new calculation formula
     Jx, px = calculate_J_and_P(BETX, MUX, np.asarray(X))
     Jy, py = calculate_J_and_P(BETY, MUY, np.asarray(Y))
+
+
+    # This block of code uses the new fit method. 
+    # Jx, px = fit_APJ(BETX, MUX, X, lam = .5)
+    # Jy, py = fit_APJ(BETY, MUY, Y, lam = .5)
+
 
 
     if mean: 
