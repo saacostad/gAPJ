@@ -40,7 +40,13 @@ def create_parser(parser):
     )
 
 
-
+    parser.add_argument(
+        "-mode", "--mode",
+        help = """Which mode to use: experimental or simulation. Possible options:
+        -   simulation (sim) [default]
+        -   experimental (exp)""",
+        dest = "mode"
+    )
 
 
     # --------------------------------
@@ -191,7 +197,4 @@ def parse_system(parsed_args, system = "Invalid"):
 
     return system
 
-
-def parse_commands(parsed_args):
-    """ Here we'll parse the command line arguments to overwrite the config file for quick modifications """
 

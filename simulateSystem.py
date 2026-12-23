@@ -19,7 +19,7 @@ import xtrack as xt
 import xobjects as xo
 from xtrack.twiss import strengths
 from modules.calculateBetaIntegrals import calculate_integrals
-from modules.data_tools.simulateSystem_parser import create_parser, parse_system, parse_commands  # To parse the code's parameters
+from modules.data_tools.simulateSystem_parser import create_parser, parse_system  # To parse the code's parameters
 import time 
 
 # I will import this one to get rid of a troublesome file 
@@ -391,6 +391,7 @@ system = parse_system(parsed_args)
 # Where to find the data to work with
 dic_key = 'Nominal' if system == 'N' else 'Errors' if system == 'E' else 'Corrections' if system == 'C' else 'Invalid'
 
+print(f"\n\t |-- simulating the {dic_key.upper()} system --|\n")
 print(f"Read from LatticeFiles and {dic_key}System entry")
 
 
