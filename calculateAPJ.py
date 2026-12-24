@@ -186,12 +186,16 @@ else:
     Xs, Ys = read_exp_tbt(trackone_path)
 
 
+
+# -- FILTERING THE TWISS DATA
 # Filtro el twiss para que tenga los mismos elementos que el trackone
 twiss_data = (
     twiss_data
     .set_index("NAME")
     .loc[Xs.index.str.lower()]
 )
+
+#   TODO: maybe check the longitudinal position too, but so far, we can live without that 
 
 
 # -------------------------------------------------

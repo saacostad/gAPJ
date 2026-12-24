@@ -76,8 +76,19 @@ ip = arg.ip if arg.ip  else cors_config["ip"]
 # Number of correction quadrupoles / 2
 N = int(len(cors_config["correction_quadrupoles"]) / 2)
 
+
+
+
+
+
+# ---------------------------------------------
+#       MAIN FUNCTIONS OF THE SCRIPT
+# ---------------------------------------------
+
 # We'll create a function to calculate the APJ parameters easily
-def get_APJ_parameter(path, axis, left_arc, right_arc, _ip = ip):
+def get_APJ_parameter(path, axis, 
+                      left_arc, right_arc, 
+                      _ip = ip, _ip_s = 0.0):
     """ Given a sdds file with the APJ calculations, it formats it on the region of interest, filters the axis to deal with, 
     and calculates the average of this parameter on the arc. 
 
@@ -89,12 +100,20 @@ def get_APJ_parameter(path, axis, left_arc, right_arc, _ip = ip):
     # Values list
     left_values = []
     right_values = []
-    ip_value = 0.0
+    ip_value = None
+
+
+    # These saving vars will be used to get the BPMs' values around the IP without having to do 2 foor loops
+    bpmsw_values = list()
+    prev_val = 0 
+    at_ip_now = 1
+
 
     with open(path, 'r') as file:
 
         # Iterate the file
         lines = file.readlines()
+
 
         for line in lines:
             
@@ -108,23 +127,35 @@ def get_APJ_parameter(path, axis, left_arc, right_arc, _ip = ip):
 
             # Check if it belongs to any of the interest regions/filters
             if axis_val == filter:
+                prev_val = value
                 if left_arc[0] <= s <= left_arc[1]:
                         left_values.append(value)
                 elif right_arc[0] <= s <= right_arc[1]: 
                     right_values.append(value)
-                elif data[1] == f'"{_ip}"': 
-                    # TODO: this whole function sucks because I'm using column index instead of a good data structure
-                    ip_value = value
 
+                elif data[1] == f'"{_ip}"': 
+                    ip_value = value                    # Save the value at ip
+                
+                # Here, we save the data from the bpmsw
+                elif s > _ip_s and at_ip_now:
+
+                    bpmsw_values = (prev_val + value) / 2.0       # They should be the same anyways
+                    at_ip_now = 0                       # Set back the flag to 0
+
+
+    # If we don't have a direct mesurement at ip, then use the bpmsw measurement 
+    if ip_value == None: 
+        ip_value = bpmsw_values
        
 
     # Return the mean of the values encountered
-    return np.mean(left_values), np.mean(right_values), ip_value
+    return np.mean(left_values), np.mean(right_values), ip_value, bpmsw_values
 
 
 
 
-def get_observed_system(mxp, myp, pxp, pyp, where = "arcs"):
+def get_observed_system(mxp, myp, pxp, pyp, 
+                        where = "arcs", ip_s = None):
     """ Given the 4 APJ .sdds paths, this function gets the values of each one of the APJ variables and,
     according to the theory, creates the right hand side vector to be solved by the system of equations 
     
@@ -133,13 +164,12 @@ def get_observed_system(mxp, myp, pxp, pyp, where = "arcs"):
     OUTPUT: np.array with the constants of RHS  |   value of delta_0x   |   value of delta_0y"""
 
     # Obtenemos acciones y fases para eje x
-    J0x, J1x, JxIP = get_APJ_parameter(mxp, 'X', leftArc, rightArc)
-    P0x, P1x, PxIP = get_APJ_parameter(pxp, 'X', leftArc, rightArc)
+    J0x, J1x, JxIP, bpmsw_Jx = get_APJ_parameter(mxp, 'X', leftArc, rightArc, ip_s)
+    P0x, P1x, PxIP, bpmsw_Px = get_APJ_parameter(pxp, 'X', leftArc, rightArc, ip_s)
 
     # Igualmente para el eje y
-    J0y, J1y, JyIP = get_APJ_parameter(myp, 'Y', leftArc, rightArc)
-    P0y, P1y, PyIP = get_APJ_parameter(pyp, 'Y', leftArc, rightArc)
-
+    J0y, J1y, JyIP, bpmsw_Jy = get_APJ_parameter(myp, 'Y', leftArc, rightArc, ip_s)
+    P0y, P1y, PyIP, bpmsw_Py = get_APJ_parameter(pyp, 'Y', leftArc, rightArc, ip_s)
 
 
     def calculate_S_contribution(J0, J1, P0, P1):
@@ -173,21 +203,24 @@ def get_observed_system(mxp, myp, pxp, pyp, where = "arcs"):
 
 
 # TODO: make this function read the original twiss files
-def get_quadrupoles_lattice_functions(path, QPlist):
+def get_quadrupoles_lattice_functions(path, QPlist, _ip = ip):
     """ Function that reads the integrals file generated and filters out the beta and phi functions
     for the quadrupoles that are being used at the moment """
     
     # Read the original data
     int_data = pd.read_parquet(path) 
-   
+
+    # We'll also return the s value of the IP, so that we can get the IPs around it
+    ip_s = int_data.loc[int_data["NAME"] == _ip ]["S"].values[0]     # Get the ip index.
+  
     # Select only the desired rows
     df = int_data[np.isin(int_data["NAME"], QPlist)]
 
     df["MUX"] *= 2.*np.pi
-    df["MUY"] *= 2.*np.pi
-
+    df["MUY"] *= 2.*np.pi    
+  
     # Return given dataframe
-    return df
+    return df, ip_s
 
 
 
@@ -196,6 +229,8 @@ def get_quadrupoles_lattice_functions(path, QPlist):
         MAIN EXECUTION OF THE SCRIPT
 =================================================================
 """
+
+# TODO: this is kindda bad practrice, the whole system parsing should be here too but well, anyways
 if __name__ == '__main__':
     
     print("\nPreparing system...")
@@ -207,6 +242,22 @@ if __name__ == '__main__':
     
     print("\nCreating system...")
 
+    # ------------------
+    # Create the LHS 
+
+    print("  -> Creating LHS of system of equations")
+    print(f"  \\__ Getting correction quadrupoles optical parameters from {integrals_path}")
+
+
+    # GET THE WHOLE DATA OF THE ELEMENTS
+    # -----------------------------------
+    latticeDF, ip_s = get_quadrupoles_lattice_functions(integrals_path, QUADRUPOLES_SELECTION)
+    print(f"  \\__ Retreived the {ip} s position s_{ip} = {ip_s}")
+
+
+    # ------------------
+    # Create the RHS
+
     print("  -> Creating RHS of system of equations")
     # Initial guess for the errors
     ERR_init = np.zeros(len(QUADRUPOLES_SELECTION))
@@ -214,17 +265,9 @@ if __name__ == '__main__':
     # First, we get the right hand side vector of the system 
     RHS, delta0_x, delta0_y = get_observed_system(MUXpath, MUYpath, PHASEXpath, PHASEYpath)
 
-    RHS_L, delta0_x_L, delta0_y_L = get_observed_system(MUXpath, MUYpath, PHASEXpath, PHASEYpath, where = "left")
-    RHS_R, delta0_x_R, delta0_y_R = get_observed_system(MUXpath, MUYpath, PHASEXpath, PHASEYpath, where = "right")
+    RHS_L, delta0_x_L, delta0_y_L = get_observed_system(MUXpath, MUYpath, PHASEXpath, PHASEYpath, where = "left", ip_s = ip_s)
+    RHS_R, delta0_x_R, delta0_y_R = get_observed_system(MUXpath, MUYpath, PHASEXpath, PHASEYpath, where = "right", ip_s = ip_s)
 
-    print("  -> Creating LHS of system of equations")
-    print(f"  \\__ Getting correction quadrupoles optical parameters from {integrals_path}")
-
-
-
-    # GET THE WHOLE DATA OF THE ELEMENTS
-    # -----------------------------------
-    latticeDF = get_quadrupoles_lattice_functions(integrals_path, QUADRUPOLES_SELECTION)
 
 
 
